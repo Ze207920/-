@@ -832,6 +832,22 @@ func add_xp(amount: int) -> void:
 	xp_changed.emit(xp, xp_to_next)
 
 
+## 指定开局等级（地狱模式 3 级起步）。必须在入树且 apply_character 之后调用：
+## 这里只推进经验曲线和技能表，不重发 leveled_up —— 开局不该弹三选一奖励。
+func set_start_level(target: int) -> void:
+	var wanted: int = maxi(1, target)
+	if wanted <= 1:
+		return
+	level = wanted
+	xp = 0
+	xp_to_next = 5
+	for _i in range(1, wanted):
+		xp_to_next = int(roundf(float(xp_to_next) * 1.22))
+	_refresh_skills(false)
+	xp_changed.emit(xp, xp_to_next)
+	queue_redraw()
+
+
 ## 直接读按键，省去配置 InputMap，工程开箱即用。
 ## 键盘与触屏摇杆的方向相加后再归一化：两者可并存（例如用键盘微调、摇杆主攻），
 ## 也不会出现「两个半速方向相加反而变成满速」之类的问题。

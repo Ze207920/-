@@ -1305,6 +1305,10 @@ func _spawn_player() -> void:
 	player.apply_character(CharacterData.selected())
 	player.position = Vector2.ZERO
 	add_child(player)
+	# 地狱模式 3 级起步：入树后、建 UI 前抬等级，技能表与经验曲线一起对齐，
+	# 但不会误触发升级三选一（set_start_level 只刷新状态，不发 leveled_up）。
+	if _is_hell():
+		player.set_start_level(3)
 	# 注入障碍解算：玩家是纯 Node2D，没有物理体，走位限制靠 Game 手动把坐标推出碎石圆。
 	player.obstacle_query = _resolve_obstacle_collision
 	# 场地边界同理：玩家没有物理体，撞墙只能靠坐标夹制。

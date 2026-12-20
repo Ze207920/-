@@ -26,7 +26,8 @@ func _run() -> void:
 	_check(level != null, "地狱关卡数据存在")
 	_check(is_equal_approx(level.duration, 180.0), "时长 180 秒")
 	_check(ChallengeData.HELL_BOSS_TIMES.size() == 8, "八位墓主时间表")
-	_check(is_equal_approx(ChallengeData.HELL_BOSS_TIMES[1], 30.0), "每 30 秒一位")
+	_check(is_equal_approx(ChallengeData.HELL_BOSS_TIMES[0], 30.0), "首位 30 秒后登场")
+	_check(is_equal_approx(ChallengeData.HELL_BOSS_TIMES[1], 60.0), "此后每 30 秒一位")
 
 	var first: EnemyData = EnemyData.boss_for_hell(0)
 	var last: EnemyData = EnemyData.boss_for_hell(7)
@@ -47,6 +48,16 @@ func _run() -> void:
 	get_tree().root.add_child(game)
 	print("[step] scene ready")
 	_check(game._level != null and game._level.id == "hell", "场景按地狱模式初始化")
+	_check(game.player.level == 3, "地狱模式开局 3 级")
+	_check(game.player.skills.size() == 1, "3 级时只有首个技能，升到 5 级才出第二个")
+
+	# 开局 30 秒内不该有墓主；到点后第一位才苏醒。
+	game._elapsed = 29.0
+	game._tick_boss()
+	_check(game._boss_spawn_index == 0, "30 秒前无墓主")
+	game._elapsed = 30.0
+	game._tick_boss()
+	_check(game._boss_spawn_index == 1, "30 秒首位墓主苏醒")
 
 	for t: float in [0.0, 15.0, 30.0, 75.0, 90.0, 125.0, 150.0, 179.0]:
 		game._elapsed = t
