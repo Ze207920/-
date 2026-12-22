@@ -11,6 +11,8 @@ const PAGE_URL = process.env.PAGE_URL || 'http://127.0.0.1:8123/index.html';
 const OUT_DIR = process.env.OUT_DIR || 'art/preview';
 // 默认从标题页开生存模式；设 START_KEY=KeyH 可验证地狱模式入口。
 const START_KEY = process.env.START_KEY || 'Space';
+// 设 STORY_MODE=1 时完整走一遍序章的两个分支并截结尾画面。
+const STORY_MODE = process.env.STORY_MODE === '1';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -129,9 +131,9 @@ async function main() {
       console.log('saved', out);
     };
 
-    const key = async (code, virtualKey, ch) => {
+    const key = async (code, virtualKey, ch, text = ch) => {
       await cdp.send('Input.dispatchKeyEvent', {
-        type: 'keyDown', code, key: ch, text: ch, windowsVirtualKeyCode: virtualKey,
+        type: 'keyDown', code, key: ch, text, windowsVirtualKeyCode: virtualKey,
       }, sessionId);
       await sleep(60);
       await cdp.send('Input.dispatchKeyEvent', {
@@ -140,7 +142,41 @@ async function main() {
     };
 
     await sleep(4000);
-    await shot('web_title.png');
+    // 首次打开会进入原著序章：无论哪种模式都先截开场画面。
+    await shot('web_story.png');
+
+    if (STORY_MODE) {
+      // 每个节点 2 次空格（第一次全显文字，第二次切下一节）。
+      // n01~n06 共 6 节 → 12 次空格到达 n07 第一个分支。
+      const press = async (code, vk, ch, times) => {
+        for (let i = 0; i < times; i++) await key(code, vk, ch);
+      };
+      await press('Space', 32, ' ', 12);
+      await sleep(400);
+      await shot('web_story_choice.png');
+      await key('Space', 32, ' '); // 确保当前句全显、选项已出现
+      await key('Digit1', 49, '1');
+      await sleep(300);
+      // c1a → n08 → n09 → n10，3 节 × 2
+      await press('Space', 32, ' ', 6);
+      await sleep(300);
+      await key('Space', 32, ' '); // 全显 n10 并弹出选项
+      await key('Digit1', 49, '1');
+      await sleep(300);
+      // c2a → n11 ~ n17：按键间隔较长时打字机会自然完成，留 2 次余量避免
+      // 在结尾面板多按一次直接跳进标题页，先截结尾再补按进标题页。
+      await press('Space', 32, ' ', 14);
+      await sleep(600);
+      await shot('web_story_end.png');
+      await key('Space', 32, ' ');
+      await sleep(600);
+      await shot('web_title.png');
+    } else {
+      // 用 ESC 跳过序章，验证跳过入口并进入标题页。
+      await key('Escape', 27, 'Escape', '');
+      await sleep(800);
+      await shot('web_title.png');
+    }
 
     if (START_KEY === 'Tab') await key('Tab', 9, '\t');
     else if (START_KEY === 'KeyH') await key('KeyH', 72, 'h');

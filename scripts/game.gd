@@ -128,6 +128,7 @@ class BossWave extends Node2D:
 
 ## 场景状态。暂停、开始界面、结算界面都靠它切换，而不是散落的布尔量。
 enum State {
+	STORY,
 	TITLE,
 	PLAYING,
 	PAUSED,
@@ -228,6 +229,8 @@ var overlay: GameOverlay = null
 var select_panel: ChallengeSelect = null
 ## 选人界面。挂在挑战选关更难盖的一层（layer 32），两者不会同时打开。
 var character_panel: CharacterSelect = null
+## 开场互动序章（原著剧情）。盖在标题页之上，看完或跳过后进入标题页。
+var story: StoryScene = null
 ## 触屏摇杆（移动端）。桌面端禁用、保持隐藏，键盘玩法不受影响。
 var joystick: TouchJoystick = null
 ## 右下角暂停按钮。手机无 ESC 键，必须有可点的暂停入口；桌面端也一并显示，更直观。
@@ -313,11 +316,15 @@ func _ready() -> void:
 	_build_level_panel()
 	if auto_start:
 		_enter_play()
+	elif open_select_on_load:
+		_enter_title()
+		open_select_on_load = false
+		_open_challenge_select()
+	elif not Records.story_seen():
+		# 首次打开游戏先看原著序章，帮助玩家认识角色与邪物，再自然引出玩法。
+		_enter_story()
 	else:
 		_enter_title()
-		if open_select_on_load:
-			open_select_on_load = false
-			_open_challenge_select()
 
 
 func _process(delta: float) -> void:
@@ -473,6 +480,41 @@ func _physics_process(delta: float) -> void:
 
 
 # ---------------------------------------------------------------- 状态切换
+
+## 播放开场原著互动序章。剧情自己推进，不暂停整棵树，但 Game 的
+## _physics_process 在 State.STORY 下直接返回，不会刷怪或计时。
+func _enter_story() -> void:
+	_state = State.STORY
+	get_tree().paused = false
+	if hud != null:
+		hud.visible = false
+	overlay.hide_overlay()
+	if story != null:
+		story.visible = true
+	AudioManager.play_bgm()
+	_update_pause_button()
+	_update_skill_buttons()
+
+
+## 标题页「剧情回顾」：清掉上一轮进度，从头再播一次序章。
+func _open_story() -> void:
+	if story == null:
+		return
+	overlay.hide_overlay()
+	if select_panel != null:
+		select_panel.close()
+	if character_panel != null:
+		character_panel.close()
+	story.restart()
+	_enter_story()
+
+
+func _on_story_finished() -> void:
+	Records.mark_story_seen()
+	if story != null:
+		story.visible = false
+	_enter_title()
+
 
 func _enter_title() -> void:
 	_state = State.TITLE
@@ -1354,6 +1396,16 @@ func _build_ui() -> void:
 	overlay.characters_requested.connect(_open_character_select)
 	overlay.next_requested.connect(_next_challenge)
 	overlay.select_requested.connect(_back_to_select)
+	overlay.story_requested.connect(_open_story)
+
+	# 开场互动序章：层 40，盖在标题页与选人页之上，看完再回标题页。
+	var story_layer := CanvasLayer.new()
+	story_layer.layer = 40
+	add_child(story_layer)
+	story = StoryScene.new()
+	story_layer.add_child(story)
+	story.finished.connect(_on_story_finished)
+	story.visible = false
 
 	# 选关界面单独一层 CanvasLayer：它必须盖住 HUD 与结算面板，
 	# 而 GameOverlay 自己就是 CanvasLayer，挂不到它下面。

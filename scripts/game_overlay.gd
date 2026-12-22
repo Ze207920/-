@@ -12,6 +12,7 @@ signal title_requested
 signal challenge_requested
 signal hell_requested
 signal characters_requested
+signal story_requested
 signal next_requested
 signal select_requested
 
@@ -67,7 +68,7 @@ func _build() -> void:
 
 	_panel = PanelContainer.new()
 	_panel.add_theme_stylebox_override("panel", UiStyle.panel_style())
-	_panel.custom_minimum_size = Vector2(560.0, 0.0)
+	_panel.custom_minimum_size = Vector2(640.0, 0.0)
 	center.add_child(_panel)
 
 	var margin := MarginContainer.new()
@@ -170,11 +171,12 @@ func show_title(best: Dictionary = {}, progress: Dictionary = {},
 		{"text": "挑战模式", "action": "challenge"},
 		{"text": "地狱模式", "action": "hell"},
 		{"text": "选择角色", "action": "characters"},
+		{"text": "剧情回顾", "action": "story"},
 	])
 	if is_touch_device():
 		_hint.text = "点击按钮开始 · 左下拖动移动 · 右下角暂停与技能"
 	else:
-		_hint.text = "空格 生存    C 挑战    H 地狱    Tab 换角色    M 静音"
+		_hint.text = "空格 生存    C 挑战    H 地狱    Tab 换角色    P 剧情    M 静音"
 	visible = true
 	_focus_first()
 
@@ -379,6 +381,8 @@ func _emit_action(action: String) -> void:
 			hell_requested.emit()
 		"characters":
 			characters_requested.emit()
+		"story":
+			story_requested.emit()
 		"next":
 			next_requested.emit()
 		"select":
@@ -412,6 +416,9 @@ func _input(event: InputEvent) -> void:
 			elif key.keycode == KEY_TAB:
 				get_viewport().set_input_as_handled()
 				characters_requested.emit()
+			elif key.keycode == KEY_P:
+				get_viewport().set_input_as_handled()
+				story_requested.emit()
 		Mode.PAUSE:
 			if key.keycode == KEY_ESCAPE:
 				get_viewport().set_input_as_handled()

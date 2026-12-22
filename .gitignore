@@ -15,5 +15,11 @@ art/preview/
 # 绿幕原图素材：仅在本地用 tools/make_sprites.py 重抠时需要，游戏只加载 art/sprites/
 art/sprites_raw/
 
+# 剧情背景原图：仅在本地用 tools/make_story_bg.py 重压时需要，游戏只加载 art/story/
+art/story_raw/
+
+# 图像生成工具附带的元数据文件
+*.miora
+
 # 本机助手数据
 .workbuddy/

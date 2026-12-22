@@ -11,6 +11,8 @@ const SECTION: String = "best"
 const CHALLENGE_PREFIX: String = "challenge_"
 ## 上次选的角色。单独一节，和成绩分开，方便以后清空成绩但保留偏好。
 const CHARACTER_SECTION: String = "player"
+## 开场互动序章是否已看过。只在首次打开游戏时自动播放，之后可从标题页回顾。
+const STORY_SECTION: String = "story"
 
 ## 测试用的总开关。截图脚本会用真实窗口跑一局（存活几秒就死），
 ## 若不禁用，这一局的 00:04 会覆盖玩家真实的成绩。
@@ -99,6 +101,26 @@ static func submit_challenge(level_id: String, cleared: bool, time: float, kills
 	config.set_value(section, "kills", maxi(int(best["kills"]), kills))
 	config.save(PATH)
 	return true
+
+
+# ---------------------------------------------------------------- 开场序章
+
+static func story_seen() -> bool:
+	if not is_available():
+		return false
+	var config := ConfigFile.new()
+	if config.load(PATH) != OK:
+		return false
+	return bool(config.get_value(STORY_SECTION, "seen", false))
+
+
+static func mark_story_seen() -> void:
+	if not is_available():
+		return
+	var config := ConfigFile.new()
+	config.load(PATH)
+	config.set_value(STORY_SECTION, "seen", true)
+	config.save(PATH)
 
 
 # ---------------------------------------------------------------- 角色选择
