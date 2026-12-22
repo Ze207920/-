@@ -12,5 +12,8 @@ tools/godot/
 # 调试截图与预览图，不是游戏运行所需
 art/preview/
 
+# 绿幕原图素材：仅在本地用 tools/make_sprites.py 重抠时需要，游戏只加载 art/sprites/
+art/sprites_raw/
+
 # 本机助手数据
 .workbuddy/

@@ -142,7 +142,8 @@ async function main() {
     await sleep(4000);
     await shot('web_title.png');
 
-    if (START_KEY === 'KeyH') await key('KeyH', 72, 'h');
+    if (START_KEY === 'Tab') await key('Tab', 9, '\t');
+    else if (START_KEY === 'KeyH') await key('KeyH', 72, 'h');
     else await key('Space', 32, ' ');
     await sleep(1200);
     await key('KeyW', 87, 'w');

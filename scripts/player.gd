@@ -870,6 +870,19 @@ func _read_move_input() -> Vector2:
 
 # ---------------------------------------------------------------- 绘制
 
+## 角色立绘缓存。按角色 id 复用同一张 Texture2D，避免每帧、每实例重复加载。
+static var _sprite_cache: Dictionary = {}
+
+
+## 取当前角色的国漫立绘；没有对应文件返回 null，回退到矢量自绘。
+func _sprite() -> Texture2D:
+	if character == null or character.id == "":
+		return null
+	if not _sprite_cache.has(character.id):
+		_sprite_cache[character.id] = load("res://art/sprites/%s.png" % character.id)
+	return _sprite_cache[character.id] as Texture2D
+
+
 func _draw() -> void:
 	var step: float = sin(_walk_phase)
 	var amp: float = _walk_amp
@@ -884,10 +897,23 @@ func _draw() -> void:
 	_draw_ground_ring()
 	_draw_buff_ring()
 	_draw_shadow()
+	var tex: Texture2D = _sprite()
+	if tex != null:
+		_draw_sprite(tex, sway, bob, amp)
+		return
 	_draw_legs(step, amp, bob)
 	_draw_body(bob)
 	_draw_arms(step, amp, bob)
 	_draw_head(Vector2(sway, bob), look)
+
+
+## 立绘按脚底对齐到 FOOT_Y，高度略大于原矢量造型让细节在俯视镜头下仍清楚；
+## 走路时只做轻微横摆与上下起伏，不改变碰撞体与武器挂载点。
+func _draw_sprite(tex: Texture2D, sway: float, bob: float, amp: float) -> void:
+	var h: float = 52.0 + amp * 1.2
+	var w: float = h * float(tex.get_width()) / maxf(1.0, float(tex.get_height()))
+	var rect := Rect2(-w * 0.5 + sway * 0.55, FOOT_Y - h + bob, w, h)
+	draw_texture_rect(tex, rect, false, _tint(Color(1.0, 1.0, 1.0)))
 
 
 ## 瞳孔偏移用的朝向。开局还没动过时朝正下方（看镜头），

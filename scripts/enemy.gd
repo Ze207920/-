@@ -331,27 +331,67 @@ func _keep_outside_target() -> void:
 # 16~55 像素，玩家根本没机会看清爪子和鳞片。所以刻意把四种轮廓做成
 # 瘦长人形 / 盘曲细颈 / 宽胖壮汉 / 扁圆甲虫，让剪影本身就互不相似。
 
+## 邪物立绘缓存。键为 kind 的整数值，墓主固定用 -1 单独一张。
+static var _sprite_cache: Dictionary = {}
+
+
+## 取当前邪物的国漫立绘；没有对应文件返回 null，回退到矢量自绘。
+func _sprite() -> Texture2D:
+	var key: int = -1 if is_boss else int(kind)
+	if not _sprite_cache.has(key):
+		_sprite_cache[key] = load(_sprite_path(key))
+	return _sprite_cache[key] as Texture2D
+
+
+func _sprite_path(key: int) -> String:
+	if key == -1:
+		return "res://art/sprites/tumuboss.png"
+	match key:
+		EnemyData.Kind.ZOMBIE:
+			return "res://art/sprites/zongzi.png"
+		EnemyData.Kind.SNAKE:
+			return "res://art/sprites/jiguansnake.png"
+		EnemyData.Kind.APE:
+			return "res://art/sprites/haihouzi.png"
+		EnemyData.Kind.BEETLE:
+			return "res://art/sprites/shibie.png"
+	return ""
+
+
 func _draw() -> void:
 	# 小体型的两只（蛇 r=10、尸蟞 r=8）在实机里只剩一个色点，造型全糊。
 	# 视觉上放大两成不改碰撞半径：判定保持原样，纯粹让它们更容易被看见。
 	var s: float = _art_scale()
 	if not is_equal_approx(s, 1.0):
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(s, s))
-	match kind:
-		EnemyData.Kind.SNAKE:
-			_draw_snake()
-		EnemyData.Kind.APE:
-			_draw_ape()
-		EnemyData.Kind.BEETLE:
-			_draw_beetle()
-		_:
-			_draw_zombie()
+	var tex: Texture2D = _sprite()
+	if tex != null:
+		_draw_sprite(tex)
+	else:
+		match kind:
+			EnemyData.Kind.SNAKE:
+				_draw_snake()
+			EnemyData.Kind.APE:
+				_draw_ape()
+			EnemyData.Kind.BEETLE:
+				_draw_beetle()
+			_:
+				_draw_zombie()
 	# 血量环只给普通邪物：墓主的血量已由 HUD 顶部专属红条显示，
 	# 脚下再套一圈绿环既冗余，又和技能波纹叠成好几个同心圆。
 	if not is_boss:
 		_draw_health_ring()
 	if not is_equal_approx(s, 1.0):
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## 立绘以 radius 为单位等比缩放，脚底落在 y = radius 处。
+## 受击闪白与墓主蓄力泛红由 _physics_process 统一写在节点 modulate 上，这里无需重复处理。
+func _draw_sprite(tex: Texture2D) -> void:
+	var h: float = radius * (2.85 if is_boss else 2.6)
+	var w: float = h * float(tex.get_width()) / maxf(1.0, float(tex.get_height()))
+	var rect := Rect2(-w * 0.5, radius - h, w, h)
+	draw_texture_rect(tex, rect, false, Color.WHITE)
 
 
 ## 视觉放大系数。只为可读性服务，不参与任何物理计算。
